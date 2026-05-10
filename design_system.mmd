@@ -1,0 +1,29 @@
+flowchart TB
+  subgraph TOKENS[Tokens CSS :root]
+    BG[--bg / --surface]
+    TXT[--text]
+    P1[--p1 + --p1-glow]
+    P2[--p2 + --p2-glow]
+    GOLD[--gold accent]
+    RAD[--radius / --shadow]
+  end
+
+  subgraph COMP[Composants]
+    BTN[.btn primary / secondary / danger / ghost]
+    OVL[.overlay + .modal-card]
+    UI[.game-ui HUD]
+    GRID[.cell grille 8x8]
+    TOK[.unit-token]
+  end
+
+  subgraph ANIM[Animations]
+    CMB[Combat des]
+    HL[Surbrillance deplacements]
+    GLOW[Halos camps]
+  end
+
+  TOKENS --> COMP
+  TOKENS --> ANIM
+  P1 --> TOK
+  P2 --> TOK
+  GOLD --> BTN

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conquête des Territoires</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Même bandeau haut qu’en partie : thème à droite (visible hors jeu + écran victoire) -->
+  <header id="preGameTopBar" class="pre-game-top-bar" aria-label="Barre d’actions">
+    <div class="pre-game-top-spacer"></div>
+    <div class="pre-game-top-actions">
+      <button type="button" class="btn btn-sm btn-ghost menu-theme-toggle" onclick="toggleTheme()" aria-label="Thème clair ou sombre">🌙</button>
+    </div>
+  </header>
+
+  <!-- ERROR TOAST -->
+  <div id="errorToast" class="error-toast hidden"></div>
+
+  <!-- Toast jeu (bonus / piège joueur — auto 2s) -->
+  <div id="gameToast" class="game-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- MAIN MENU -->
+  <div id="mainMenu" class="overlay active">
+    <div class="menu-card">
+      <div class="menu-logo">
+        <div class="logo-icon">⚔️</div>
+        <h1>Conquête<br/><span>des Territoires</span></h1>
+      </div>
+      <div class="menu-buttons">
+        <button class="btn btn-primary"   onclick="goToModeMenu()">▶ Commencer</button>
+        <button class="btn btn-secondary" onclick="showDetails()">📖 Règles du jeu</button>
+        <button class="btn btn-danger"    onclick="quitGame()">✕ Quitter</button>
+      </div>
+      <div class="menu-footer">Jeu de stratégie au tour par tour</div>
+    </div>
+  </div>
+
+  <!-- GAME DETAILS MODAL -->
+  <div id="detailsModal" class="overlay hidden">
+    <div class="modal-card details-card">
+      <h2>📖 Règles du jeu</h2>
+      <div class="details-content">
+        <section>
+          <h3>🎯 Objectif</h3>
+          <p>Contrôler plus de 50 % de la carte (33 cases) ou éliminer toutes les unités ennemies.</p>
+        </section>
+        <section>
+          <h3>⚔️ Unités</h3>
+          <div class="unit-table">
+            <div class="unit-row header"><span>Unité</span><span>Mouvement</span><span>Force</span></div>
+            <div class="unit-row"><span>🪖 Soldat</span><span>1 case</span><span>3</span></div>
+            <div class="unit-row"><span>🐴 Cavalier</span><span>1–2 cases</span><span>2</span></div>
+            <div class="unit-row"><span>🛡️ Tank</span><span>1 case</span><span>5</span></div>
+          </div>
+        </section>
+        <section>
+          <h3>🎲 Premier tour</h3>
+          <p>Après le placement des unités, chaque camp lance un dé : <strong>le plus grand commence</strong>. En cas d’égalité, on relance.</p>
+        </section>
+        <section>
+          <h3>🎲 Combat</h3>
+          <p>Quand une unité entre sur une case ennemie, les deux joueurs lancent chacun leur dé.<br>
+             Score = dé + force de l'unité. Le plus haut score gagne. Égalité : personne ne bouge.</p>
+        </section>
+        <section>
+          <h3>🗺️ Cases spéciales</h3>
+          <p><span class="badge bonus">★ Bonus</span> +2 force au prochain combat &nbsp;&nbsp;
+             <span class="badge trap">💀 Piège</span> −1 force au prochain combat</p>
+        </section>
+        <section>
+          <h3>📋 Placement</h3>
+          <p><strong>Vs ordinateur :</strong> vous placez dans les 2 premières lignes (haut), l’IA en bas.<br>
+             <strong>2 joueurs :</strong> le joueur 1 place en haut, le joueur 2 en bas (chacun son panneau).</p>
+        </section>
+        <section>
+          <h3>👥 Deux joueurs</h3>
+          <p>Mode local : les deux camps sont contrôlés à la souris, chacun son tour (même règles de combat et de timer).</p>
+        </section>
+        <section>
+          <h3>🤖 Difficulté</h3>
+          <p><strong>Facile</strong> : coups parfois aléatoires.<br>
+             <strong>Moyen</strong> : ordinateur classique (priorité attaque, puis avancer).<br>
+             <strong>Difficile</strong> : mêmes règles, mais placements et attaques un peu plus agressifs.</p>
+        </section>
+      </div>
+      <button class="btn btn-primary" onclick="closeDetails()">Fermer</button>
+    </div>
+  </div>
+
+  <!-- Choix du mode de partie : d’abord le type, puis les noms si besoin -->
+  <div id="modeMenu" class="overlay hidden">
+    <div class="menu-card">
+      <h2>Mode de partie</h2>
+
+      <div id="modeMenuStepChoice">
+        <p class="menu-diff-hint">Qui joue ?</p>
+        <div class="menu-buttons">
+          <button type="button" class="btn btn-primary"   onclick="selectModeCpu()">🤖 Joueur vs Ordinateur</button>
+          <button type="button" class="btn btn-secondary" onclick="selectModeTwoHuman()">👥 Joueur vs Joueur (2 humains)</button>
+          <button type="button" class="btn btn-ghost"     onclick="backFromModeMenu()">← Retour</button>
+        </div>
+      </div>
+
+      <div id="modeMenuStepNames2p" hidden>
+        <p class="menu-diff-hint">Noms des joueurs</p>
+        <div class="menu-names-block">
+          <label class="menu-name-row"><span class="menu-name-label">Joueur 1</span>
+            <input type="text" id="modeNameP1" class="menu-name-input" maxlength="24" placeholder="Joueur 1" autocomplete="nickname" />
+          </label>
+          <label class="menu-name-row"><span class="menu-name-label">Joueur 2</span>
+            <input type="text" id="modeNameP2" class="menu-name-input" maxlength="24" placeholder="Joueur 2" autocomplete="nickname" />
+          </label>
+        </div>
+        <div class="menu-buttons">
+          <button type="button" class="btn btn-primary" onclick="startGameTwoHuman()">▶ Commencer</button>
+          <button type="button" class="btn btn-ghost" onclick="backToModeChoiceStep()">← Changer le mode</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIFFICULTY (Joueur vs Ordinateur) -->
+  <div id="difficultyMenu" class="overlay hidden">
+    <div class="menu-card">
+      <h2>Joueur vs Ordinateur</h2>
+      <div class="menu-names-block">
+        <label class="menu-name-row"><span class="menu-name-label">Votre nom</span>
+          <input type="text" id="diffNameP1" class="menu-name-input" maxlength="24" placeholder="Joueur 1" autocomplete="nickname" />
+        </label>
+        <label class="menu-name-row"><span class="menu-name-label">Ordinateur</span>
+          <input type="text" id="diffNameP2" class="menu-name-input" maxlength="24" placeholder="Ordinateur" autocomplete="off" />
+        </label>
+      </div>
+      <p class="menu-diff-hint">Choisissez la difficulté</p>
+      <div class="menu-buttons">
+        <button class="btn btn-secondary" onclick="startGameCpu('easy')">☀️ Facile</button>
+        <button class="btn btn-primary"   onclick="startGameCpu('medium')">⚖️ Moyen</button>
+        <button class="btn btn-secondary" onclick="startGameCpu('hard')">🔥 Difficile</button>
+        <button class="btn btn-ghost"     onclick="backFromDifficulty()">← Retour</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY SCREEN -->
+  <div id="victoryScreen" class="overlay hidden">
+    <div class="victory-card">
+      <div class="victory-icon">🏆</div>
+      <h2 id="victoryText">Joueur 1 a gagné !</h2>
+      <p id="victoryReason"></p>
+      <button class="btn btn-primary" onclick="restartGame()">🔄 Rejouer</button>
+      <button class="btn btn-ghost"   onclick="backToMenu()">⬅ Menu</button>
+    </div>
+  </div>
+
+  <!-- COMBAT MODAL — dés interactifs, reste ouverte jusqu'au clic "Fermer" -->
+  <div id="combatModal" class="overlay hidden">
+    <div class="modal-card combat-card">
+      <h2>⚔️ Combat !</h2>
+
+      <div class="combat-display">
+
+        <!-- Attaquant -->
+        <div class="combat-side">
+          <div class="combat-label" id="atkLabel">Attaquant</div>
+          <div class="combat-unit-icon" id="atkIcon"></div>
+          <div class="combat-dice-mini rolling-dice" id="atkDiceAnim">?</div>
+          <button id="atkRollBtn" class="btn btn-primary btn-sm" onclick="onAtkRollClick()" style="display:none">
+            🎲 Lancer mon dé
+          </button>
+          <div class="combat-roll" id="atkRoll"></div>
+        </div>
+
+        <div class="combat-vs">VS</div>
+
+        <!-- Défenseur -->
+        <div class="combat-side">
+          <div class="combat-label" id="defLabel">Défenseur</div>
+          <div class="combat-unit-icon" id="defIcon"></div>
+          <div class="combat-dice-mini rolling-dice" id="defDiceAnim">?</div>
+          <button id="defRollBtn" class="btn btn-secondary btn-sm" onclick="onDefRollClick()" style="display:none">
+            🎲 Lancer mon dé
+          </button>
+          <div class="combat-roll" id="defRoll"></div>
+        </div>
+
+      </div>
+
+      <div id="combatResult" class="combat-result"></div>
+
+      <!-- Apparaît seulement quand les deux dés sont lancés et le résultat affiché -->
+      <button id="closeCombatBtn" class="btn btn-primary" onclick="closeCombatModal()" style="display:none; margin-top:14px;">
+        ✔ Fermer &amp; Continuer
+      </button>
+    </div>
+  </div>
+
+  <!-- QUI COMMENCE — dés après placement -->
+  <div id="firstRollModal" class="overlay hidden first-roll-overlay">
+    <div class="modal-card first-roll-card">
+      <h2>🎲 Qui commence ?</h2>
+      <p class="first-roll-hint" id="fpHint">Vous lancez, puis l’ordinateur lance automatiquement.<br><strong>Le plus grand dé commence.</strong> Égalité : relancez.</p>
+      <div class="combat-display first-roll-display">
+        <div class="combat-side">
+          <div class="combat-label" id="fpLabelP1">Vous</div>
+          <div class="combat-dice-mini rolling-dice" id="fpDiceYou">?</div>
+        </div>
+        <div class="combat-vs">VS</div>
+        <div class="combat-side">
+          <div class="combat-label" id="fpLabelP2">Ordinateur</div>
+          <div class="combat-dice-mini rolling-dice" id="fpDiceCpu">?</div>
+        </div>
+      </div>
+      <p id="fpResult" class="first-roll-result" aria-live="polite"></p>
+      <div class="first-roll-actions">
+        <button type="button" id="fpRollBtn" class="btn btn-primary" onclick="onFirstRollClick()">🎲 Lancer les dés</button>
+        <button type="button" id="fpContinueBtn" class="btn btn-secondary" onclick="confirmFirstRollAndPlay()" style="display:none">
+          ▶ Commencer la partie
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GAME UI -->
+  <div id="gameUI" class="game-ui hidden">
+
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="turn-indicator">
+        <div class="player-badge" id="currentPlayerBadge">
+          <span id="currentPlayerName">Joueur 1</span>
+          <span class="phase-tag" id="phaseTag">Placement</span>
+        </div>
+        <!-- Affichage duel + modification rapide des noms -->
+        <div class="duel-names-row">
+          <span id="duelNamesBar" class="duel-names-text">Joueur 1 vs Ordinateur</span>
+          <button type="button" class="btn-edit-names" id="btnEditNames" onclick="openNameEditModal()" title="Modifier les noms">✎</button>
+        </div>
+      </div>
+
+      <div class="top-center">
+        <div class="timer-wrap">
+          <svg class="timer-ring" viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="18" class="timer-bg"/>
+            <circle cx="22" cy="22" r="18" class="timer-arc" id="timerArc"/>
+          </svg>
+          <span class="timer-val" id="timerVal">40</span>
+        </div>
+
+        <!-- Dé — affiché uniquement pour mémoire visuelle, pas de bouton "lancer" en jeu normal -->
+        <div class="dice-area">
+          <div class="dice" id="diceEl">
+            <div class="dice-face" id="diceFace">?</div>
+          </div>
+          <span class="dice-hint">Dé combat</span>
+        </div>
+
+        <div class="score-board" title="Objectif : 33 cases ou éliminer l’adversaire">
+          <div class="score-item p1">
+            <span class="score-label" id="p1ScoreLabel">Vous</span>
+            <span class="score-val" id="p1Score">0</span>
+          </div>
+          <div class="score-divider"><span class="score-goal">/33</span></div>
+          <div class="score-item p2">
+            <span class="score-label" id="p2ScoreLabel">CPU</span>
+            <span class="score-val" id="p2Score">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-bar-actions">
+        <button type="button" class="btn btn-sm btn-secondary" id="historyBtn" onclick="openHistoryModal()" title="Historique des actions">📜 Historique</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="pauseBtn" onclick="togglePause()" title="Pause">⏸ Pause</button>
+        <button type="button" class="btn btn-sm btn-ghost menu-theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" title="Thème clair / sombre">🌙</button>
+        <button type="button" class="btn btn-sm btn-danger restart-btn" onclick="restartGame()">🔄 Restart</button>
+      </div>
+    </header>
+
+    <!-- Zone de jeu : overlay pause couvre plateau + barre d’action uniquement -->
+    <div class="game-play-area">
+      <div id="pauseOverlay" class="pause-overlay hidden" aria-hidden="true">
+        <p class="pause-overlay-text">Jeu en pause — Cliquez sur <strong>Reprendre</strong> dans la barre du haut.</p>
+      </div>
+
+    <!-- GAME BODY -->
+    <main class="game-body">
+
+      <!-- LEFT PANEL — Player 1 -->
+      <aside class="side-panel panel-p1">
+        <div class="panel-title p1-title" id="p1PanelTitle">Vous</div>
+        <div class="panel-units-label">Unités</div>
+        <div class="sidebar-units" id="p1SideUnits"></div>
+        <div class="panel-units-label">Capturées</div>
+        <div class="captured-units" id="p1Captured"></div>
+        <!-- Bonus / malus de combat en attente par unité vivante -->
+        <div class="panel-units-label">Bonus actifs</div>
+        <div class="active-bonus-block" id="p1ActiveBonus"></div>
+      </aside>
+
+      <!-- BOARD -->
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+        <div class="board-coords-row">
+          <span>A</span><span>B</span><span>C</span><span>D</span>
+          <span>E</span><span>F</span><span>G</span><span>H</span>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL — Player 2 / Ordinateur -->
+      <aside class="side-panel panel-p2">
+        <div class="panel-title p2-title" id="p2PanelTitle">Ordinateur</div>
+        <div class="panel-units-label">Unités</div>
+        <div class="sidebar-units" id="p2SideUnits"></div>
+        <div class="panel-units-label">Capturées</div>
+        <div class="captured-units" id="p2Captured"></div>
+        <div class="panel-units-label">Bonus actifs</div>
+        <div class="active-bonus-block" id="p2ActiveBonus"></div>
+      </aside>
+
+    </main>
+
+    <!-- BOTTOM ACTION BAR -->
+    <footer class="action-bar">
+      <div id="actionMsg" class="action-msg">Bienvenue !</div>
+    </footer>
+    </div>
+
+  </div>
+
+  <!-- MODALE NOMS (en cours de partie) -->
+  <div id="nameEditModal" class="overlay hidden name-edit-overlay" aria-modal="true" role="dialog" aria-labelledby="nameEditTitle">
+    <div class="modal-card name-edit-card">
+      <h2 id="nameEditTitle">Modifier les noms</h2>
+      <p class="name-edit-hint">Les changements s’appliquent tout de suite à l’interface.</p>
+      <label class="menu-name-row"><span class="menu-name-label" id="editLabelP1">Joueur 1</span>
+        <input type="text" id="editNameP1" class="menu-name-input" maxlength="24" />
+      </label>
+      <label class="menu-name-row"><span class="menu-name-label" id="editLabelP2">Adversaire</span>
+        <input type="text" id="editNameP2" class="menu-name-input" maxlength="24" />
+      </label>
+      <div class="name-edit-actions">
+        <button type="button" class="btn btn-primary btn-sm" onclick="applyNameEditFromModal()">Enregistrer</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeNameEditModal()">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE HISTORIQUE -->
+  <div id="historyModal" class="overlay hidden" aria-modal="true" role="dialog" aria-labelledby="historyModalTitle">
+    <div class="modal-card history-card">
+      <h2 id="historyModalTitle">📜 Historique des actions</h2>
+      <div id="historyList" class="history-list"></div>
+      <div class="history-actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="clearGameHistory()">🗑 Effacer l’historique</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeHistoryModal()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UNIT TOOLTIP -->
+  <div id="unitTooltip" class="unit-tooltip hidden"></div>
+
+  <script type="module" src="js/controller/main.js"></script>
+</body>
+</html>

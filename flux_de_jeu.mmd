@@ -1,0 +1,20 @@
+flowchart TD
+  A[Menu principal] --> B[Choix de difficulte]
+  B --> C[newGame]
+  C --> D[Placement joueur lignes 0-1]
+  D --> E[Placement auto CPU lignes 6-7]
+  E --> F[Tirage des first_roll]
+  F -->|Egalite| F
+  F -->|Gagnant| G[Demarrage de la partie]
+  G --> H[Phase jeu avec timer]
+  H --> I{Tour ?}
+  I -->|Vous| J[Deplacement ou attaque]
+  I -->|CPU| K[aiDoOneTurn]
+  J --> L{Combat ?}
+  L -->|Oui| M[Modal des et resolution]
+  L -->|Non| N[Fin de tour]
+  M --> N
+  K --> N
+  N --> O{Victoire ?}
+  O -->|Oui| P[Ecran victoire]
+  O -->|Non| H
